@@ -1,0 +1,1 @@
+## global succes 사용 법
