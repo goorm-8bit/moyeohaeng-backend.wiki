@@ -16,6 +16,22 @@ public interface PlaceBlockApi {
 ```
 
 ### 2. @Parameter
+- API가 받는 파라미터(Path Variable, Query Parameter 등)를 설명합니다.
+- DTO에는 파라미터 어노테이션을 사용하지 않습니다.
+- 주요 속성
+  - `description`: 파라미터에 대한 설명
+  - `required`: 필수 여부 (기본값 false)
+  - `example`: 예시 값
+```java
+public interface PlaceBlockApi {
+    ResponseEntity<PlaceBlockResponse> create(
+        @Parameter(description = "프로젝트 ID", required = true)
+        Long projectId,
+
+        PlaceBlockCreateRequest request
+    );
+}
+```
 
 ### 3. @Schema
 - DTO(모델)의 각 필드를 설명할 때 사용됩니다. API의 요청(Request) 및 응답(Response) 본문에 사용되는 객체의 명세를 정의합니다.
@@ -46,8 +62,8 @@ public interface PlaceBlockApi {
 
     @Operation(summary = "장소블록 생성", description = "장소블록을 생성합니다. 프로젝트당 100개까지 생성할 수 있습니다.")
     ResponseEntity<PlaceBlockResponse> create(
-        @PathVariable Long projectId,
-        @Valid @RequestBody PlaceBlockCreateRequest request
+        Long projectId,
+        PlaceBlockCreateRequest request
     );
 }
 
