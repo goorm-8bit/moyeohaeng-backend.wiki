@@ -10,7 +10,7 @@ Swagger는 개발자가 API 명세를 쉽게 만들고, 확인하며, 테스트�
   - `name`: API 그룹의 이름 (Swagger UI의 카테고리 제목)
   - `description`: API 그룹에 대한 상세 설명
 ```java
-@Tag(name = "PlaceBlock", description = "장소 블록 API - 장소블록 생성, 조회, 수정, 삭제")
+@Tag(name = "PlaceBlock", description = "장소블록 API - 장소블록 생성, 조회, 수정, 삭제")
 public interface PlaceBlockApi {
 }
 ```
@@ -39,7 +39,7 @@ public interface PlaceBlockApi {
   - `description`: 필드에 대한 설명
   - `example`: 예시 값
 ```java
-@Schema(description = "장소 블록 생성 요청 DTO")
+@Schema(description = "장소블록 생성 요청 DTO")
 public record PlaceBlockCreateRequest(
     @Schema(description = "이름", example = "경복궁")
     @NotBlank
@@ -71,10 +71,21 @@ public interface PlaceBlockApi {
 
 ### 5. @ApiResponses & @ApiResponse
 - API가 반환할 수 있는 모든 응답(성공, 실패 등) 케이스를 HTTP 상태 코드별로 설명합니다.
+- SuccessCode의 message와 동일하게 맞춰도 좋을 것 같습니다.
 - 주요 속성
   - `responseCode`: HTTP 상태 코드 (e.g., "201", "400")
   - `description`: 해당 응답에 대한 설명
   - `content`: 응답 본문의 데이터 모델(@Schema)을 명시할 때 사용
 ```java
+public interface PlaceBlockApi {
 
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "201", description = "장소블록 생성 성공"),
+        @ApiResponse(responseCode = "400", description = "잘못된 요청 데이터"),
+    })
+    ResponseEntity<PlaceBlockResponse> create(
+        Long projectId,
+        PlaceBlockCreateRequest request
+    );
+}
 ```
