@@ -4,7 +4,7 @@
 
 ---
 
-## 4. GlobalSuccessResponseHandler가 하는 역할과 필요성
+## 1. GlobalSuccessResponseHandler가 하는 역할과 필요성
 
 - __[역할]__
   - 컨트롤러가 반환하는 값을 `SuccessResponse`로 자동 래핑합니다.
@@ -20,7 +20,7 @@
 
 ---
 
-## 3. 설계 의도에 부합하는 사용 방법
+## 2. 설계 의도에 부합하는 사용 방법
 
 - __[컨트롤러는 “데이터”만 반환]__
   - 기본적으로 DTO/리스트 등 “바디”만 반환하세요. 전역 핸들러가 자동 래핑
@@ -33,7 +33,7 @@
 
 ---
 
-## 1. Controller 반환값별 API 응답 결과
+## 3. Controller 반환값별 API 응답 결과
 
 핸들러의 상태 코드 → 성공 코드 매핑:
 - 201 Created → `CommonSuccessCode.CREATE_SUCCESS`
@@ -64,7 +64,7 @@
 
 ---
 
-## 2. Custom Response가 필요할 때
+## 4. Custom Response가 필요할 때
 
 - __[성공 코드/메시지를 직접 제어]__
   - `SuccessResponse`를 명시적으로 반환:
