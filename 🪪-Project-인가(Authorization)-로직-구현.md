@@ -1,117 +1,111 @@
 # 🪪 Project 인가(Authorization) 로직 구현
 
-## 현재 인증/인가 시스템
+## 현재 인증/인가 구조
 
-### 인증 (Authentication)
-모여행은 JWT 기반의 인증 시스템을 사용합니다:
+### 인증(Authentication) 시스템
+- **JWT 기반 인증**
+  - 일반 사용자: 로그인 시 발급되는 표준 JWT
+  - 게스트/뷰어: Project 공유 시 발급되는  UUID를 통해 접근
 
-1. **토큰 구조**
-   - Access Token: API 접근용 (짧은 유효기간)
-   - Refresh Token: Access Token 갱신용 (긴 유효기간)
+### 인가(Authorization) 계층
+```
+Team 레벨
+└── Owner/Member (팀의 모든 프로젝트 접근/편집)
+    └── Project 레벨
+        └── Traveler (특정 프로젝트 접근/편집)
+            └── 외부 접근 레벨
+                ├── Guest (읽기/쓰기)
+                └── Viewer (읽기 전용)
+```
 
-2. **로그인 유형**
-   - 일반 사용자: 정식 JWT 토큰 발급
-   - 임시 사용자(Guest/Viewer): 제한된 권한의 임시 토큰 발급
+## 권한별 상세 역할
 
-### 인가 (Authorization)
-각 API 엔드포인트는 최소 필요 권한이 명시되어 있으며, 4가지 권한 레벨로 관리됩니다:
+### 1. Team 기반 권한: Owner & Member
+- **접근 범위**: Team 내 모든 Project
+- **주요 기능**:
+  - ✅ 프로젝트 생성/수정/삭제
+  - ✅ Traveler 초대
+  - ✅ 외부 공유 링크 생성
+  - ✅ 모든 컨텐츠 접근/수정
 
-#### 1. Owner & Member
-- **권한 범위**: 팀의 모든 프로젝트
-- **가능한 작업**:
-  - 프로젝트 생성/수정/삭제
-  - 멤버 초대/관리
-  - 모든 콘텐츠 접근 및 수정
-  - 외부 공유 링크 생성
+### 2. Project 기반 권한: Traveler
+- **접근 범위**: 초대받은 특정 Project
+- **주요 기능**:
+  - ✅ 프로젝트 컨텐츠 생성/수정
+  - ❌ 다른 Team Project 접근 불가
 
-#### 2. Traveler
-- **권한 범위**: 초대받은 특정 프로젝트
-- **가능한 작업**:
-  - 프로젝트 콘텐츠 보기
-  - 게시물 생성 및 수정
-  - 댓글 작성
-- **제한사항**: 다른 프로젝트 접근 불가
+### 3. 외부 접근 권한
+#### Guest
+- **접근 범위**: 공유받은 Project
+- **주요 기능**:
+  - ✅ 컨텐츠 생성/수정
+  - ✅ Guest 표시와 함께 작성
+  - ⏱️ 제한된 기간 동안 접근
 
-#### 3. Guest
-- **권한 범위**: 공유 링크로 접근한 프로젝트
-- **가능한 작업**:
-  - 게시물 생성 및 수정
-  - 댓글 작성
-- **특이사항**: 작성자가 'guest'로 표시됨
+#### Viewer
+- **접근 범위**: 공유받은 Project
+- **주요 기능**:
+  - ✅ 읽기 전용 접근
+  - ❌ 컨텐츠 수정 불가
 
-#### 4. Viewer
-- **권한 범위**: 공유 링크로 접근한 프로젝트
-- **가능한 작업**:
-  - 콘텐츠 조회만 가능
-- **제한사항**: 수정/생성 권한 없음
+## 인증/인가 시퀀스
 
-## 시퀀스 다이어그램
-
-### 1. 일반 사용자 인증 흐름
 ```mermaid
 sequenceDiagram
     actor User
-    participant Frontend
-    participant Auth
     participant API
-    participant DB
+    participant AuthGuard
+    participant ProjectService
+    participant TeamService
 
-    User->>Frontend: 로그인 요청
-    Frontend->>Auth: 인증 요청
-    Auth->>DB: 사용자 검증
-    Auth-->>Frontend: JWT 발급 (Access + Refresh)
-    Frontend->>API: API 요청 + JWT
-    API->>Auth: 토큰 검증 + 권한 확인
-    Auth-->>API: 권한 검증 결과
-    API-->>Frontend: API 응답
-```
-
-### 2. 임시 사용자(Guest/Viewer) 접근 흐름
-```mermaid
-sequenceDiagram
-    actor Guest
-    participant Frontend
-    participant Auth
-    participant API
-
-    Guest->>Frontend: 공유 링크 접속
-    Frontend->>Auth: 임시 토큰 요청
-    Auth-->>Frontend: 제한된 JWT 발급
-    Note over Auth: projectId, userType 포함
-    Frontend->>API: API 요청 + 임시 JWT
-    API->>Auth: 토큰 검증 + 권한 확인
-    Auth-->>API: 제한된 권한 확인
-    API-->>Frontend: API 응답
+    User->>API: API 요청 + JWT
+    Note over AuthGuard: @RequiredAccessRole 어노테이션 체크
+    API->>AuthGuard: 권한 검증 요청
+    AuthGuard->>AuthGuard: JWT 토큰 검증
+    
+    alt 일반 사용자 토큰
+        AuthGuard->>TeamService: Team 멤버십 확인
+        TeamService-->>AuthGuard: Team 권한 반환
+        AuthGuard->>ProjectService: Project 권한 확인
+        ProjectService-->>AuthGuard: Traveler 권한 반환
+    else 게스트/뷰어 토큰
+        AuthGuard->>ProjectService: Project 공유 설정 확인
+        ProjectService-->>AuthGuard: 접근 권한 반환
+    end
+    
+    alt 권한 충족
+        AuthGuard-->>API: 권한 승인
+        API->>User: API 응답
+    else 권한 부족
+        AuthGuard-->>API: 권한 거부
+        API->>User: 401/403 에러
+    end
 ```
 
 ## 구현 세부사항
 
-### 1. JWT 토큰 구조
-```json
-{
-  "sub": "user@email.com",
-  "type": "MEMBER/TRAVELER/GUEST/VIEWER",
-  "projectId": "project-123",
-  "exp": 1632150400
-}
-```
-
-### 2. API 권한 설정
+### 1. 권한 검증 어노테이션
 ```java
-@MinimumAuth(UserType.MEMBER)
-@PostMapping("/projects")
-public ResponseEntity<ProjectResponse> createProject() {
-    // 구현 내용
+@RequiredAccessRole(role = ProjectRole.MEMBER)
+public class ProjectController {
+    @GetMapping("/api/projects/{projectId}")
+    public ProjectResponse getProject(@PathVariable Long projectId) {
+        return projectService.getProject(projectId);
+    }
 }
 ```
 
-### 3. 권한 검증 로직
-1. JWT 토큰 유효성 검증
-2. 사용자 타입 확인
-3. 프로젝트 접근 권한 검증
-4. API 최소 권한 요구사항 충족 확인
+### 2. 권한 검증 프로세스
+1. JWT 토큰 검증
+2. Project 접근 권한 확인
+   - Team 멤버십 확인 (Owner/Member)
+   - Traveler 관계 확인
+   - Guest/Viewer 공유 설정 확인
+3. API 요구 권한과 사용자 권한 비교
+4. 권한 부족 시 401/403 반환
 
-### 4. 에러 처리
-- 401 Unauthorized: 인증 실패 또는 토큰 만료
-- 403 Forbidden: 권한 부족
-- 404 Not Found: 리소스 없음
+
+
+### 3. 에러 처리
+- **401 Unauthorized**: 유효하지 않은 토큰
+- **403 Forbidden**: 권한 부족
