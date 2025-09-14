@@ -1,4 +1,3 @@
-# 🪪 Project 인가(Authorization) 로직 구현
 
 ## 현재 인증/인가 구조
 
